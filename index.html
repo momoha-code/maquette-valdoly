@@ -273,7 +273,10 @@ function etape(i){const L=c.presentation;pas=Math.max(0,Math.min(L.length-1,i));
 function presenter(){ferme();if(apied)c.pied.sortir();if(c.fermerFiche)c.fermerFiche();if(typeof c.presentation==='function'){c.presentation();return}garde=photo();document.body.classList.add('u-pres');pres.hidden=false;etape(0);pres.querySelector('.s').focus({preventScroll:true})}
 function finPres(){if(pas<0)return;pas=-1;pres.hidden=true;document.body.classList.remove('u-pres');pose(garde);c.vues.ensemble();relire();maj()}
 function reinit(){ferme();if(pas>=0){pas=-1;pres.hidden=true;document.body.classList.remove('u-pres')}if(apied)c.pied.sortir();if(c.fermerFiche)c.fermerFiche();pose(init);c.vues.ensemble();relire();maj()}
-function monter(cfg){c=cfg;X=TX[c.langue||'fr'];card=Q('#card');if(card)card.classList.add('uf');
+function monter(cfg){c=cfg;
+ // une ossature isolée se quitte dès qu'on change un élément, un projet, ou qu'on cherche un lieu
+ if(c.seuls){const q=()=>{if(c.seuls.includes(c.modes.get()))c.modes.set(c.modes.liste[0].id)};for(const r of[...(c.elements||[]),...(c.projets||[])]){const s=r.set;r.set=v=>{q();s(v)}}const l=c.recherche.liste;c.recherche.liste=()=>l().map(o=>({...o,aller:()=>{q();o.aller()}}))}
+ X=TX[c.langue||'fr'];card=Q('#card');if(card)card.classList.add('uf');
  rappel=bouton('',()=>{if(nomP!=='projets')ouvre('projets')});tete=E('div',{id:'u-tete',class:'u uv'},E('h1',{},c.nom),c.ville?E('p',{},c.ville):null,rappel);
  const bn=E('button',{type:'button',id:'u-nord',class:'ic','aria-label':X.nord,title:X.nord,on:{click:()=>{c.nord();maj()}}});if(c.boussole){c.boussole.removeAttribute('tabindex');c.boussole.removeAttribute('role');bn.append(c.boussole)}
  bR=E('button',{type:'button',id:'u-reinit',on:{click:reinit}},ico('reinit'),X.reinit);
@@ -292,7 +295,8 @@ function monter(cfg){c=cfg;X=TX[c.langue||'fr'];card=Q('#card');if(card)card.cla
  // l'état d'ouverture de la caméra se lit une fois son mouvement d'arrivée terminé
  setTimeout(lire,400);
  return api}
-let lireN=0;const lire=()=>{if(c.enMouvement&&c.enMouvement()&&lireN++<80){setTimeout(lire,150);return}lireN=0;if(c.camera)cam0=c.camera();bR.hidden=!change()},relire=()=>{cam0=null;setTimeout(lire,300)};
+// ?presentation=3 dans l'adresse ouvre directement la troisième étape
+let lireN=0,lien=0;const lire=()=>{if(c.enMouvement&&c.enMouvement()&&lireN++<80){setTimeout(lire,150);return}lireN=0;if(c.camera)cam0=c.camera();bR.hidden=!change();if(!lien){lien=1;const n=+new URLSearchParams(location.search).get('presentation');if(n>=1&&Array.isArray(c.presentation)){presenter();etape(n-1)}}},relire=()=>{cam0=null;setTimeout(lire,300)};
 // étiquettes : jamais sous un bouton, jamais coupées, huit au plus sur téléphone en vue d'ensemble. L : {l, x, y, vu, ok, sel} déjà triées
 function etiquettes(L,loin){const W=innerWidth,H=innerHeight,now=performance.now();if(now-zt>250){zt=now;zones=[];for(const s of['#u-tete','#u-droite','#u-barre','#u-panneau','#u-pres','#card','#u-credit','#u-quit']){const e=Q(s);if(!e||e.hidden)continue;if(s==='#u-droite'){for(const b of e.children){const r=b.getBoundingClientRect();if(r.width>2)zones.push([r.left-5,r.top-5,r.right+5,r.bottom+5])}continue}const r=e.getBoundingClientRect();if(r.width>2&&r.height>2)zones.push([r.left-5,r.top-5,r.right+5,r.bottom+5])}}
  const box=zones.slice(),max=tel()||couche()?(loin?8:14):70;let n=0;
@@ -678,7 +682,7 @@ let uOK=false,noms=true;
 function etiquettes(){const w=innerWidth,h=innerHeight,L=[];for(const e of ETQ){const on=noms&&(!e.grp||e.grp===actif)&&!marche&&(!e.cal||voieEngins);V.copy(e.p);const d=V.distanceTo(C.position);V.project(C);const x=(V.x+1)/2*w,y=(1-V.y)/2*h,vu=on&&V.z<1&&V.z>-1;if(uOK){L.push({l:e.b,x,y,vu,d,g:e.cal?1:e.grp?0:2});continue}const vis=vu&&Math.abs(V.x)<1.05&&Math.abs(V.y)<1.05;e.b.style.display=vis?'':'none';if(vis)e.b.style.transform=`translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`}if(uOK)UIC.api.etiquettes(L.sort((a,b)=>a.g-b.g||a.d-b.d),cam.d>330)}
 
 // ---------- caméra : orbite, vues, marche
-const portrait=()=>innerWidth/innerHeight<.8,ENS=()=>portrait()?{x:20,z:40,d:1050,az:22*rad,el:40*rad}:{x:10,z:35,d:640,az:22*rad,el:36*rad};
+const portrait=()=>innerWidth/innerHeight<.8,ENS=()=>portrait()?{x:-25,z:15,d:890,az:22*rad,el:44*rad}:{x:10,z:35,d:640,az:22*rad,el:36*rad};
 const cam=ENS(),but={...cam};let marche=false;const pie={x:-70,z:60,cap:0,inc:-.04};
 const VUES={ensemble:['Ensemble',null],facade:['Façade',{x:-20,z:-5,d:230,az:8*rad,el:20*rad}],parking:['Parking',{x:90,z:70,d:330,az:-35*rad,el:30*rad}],dessus:['Dessus',{x:-5,z:20,d:720,az:0,el:89*rad}],drive:['Drive',null]};
 const hTxt=n=>{const v=VOL.find(o=>o.nom===n);return v?v.h.toFixed(1).replace('.',',')+' m de haut':''};
